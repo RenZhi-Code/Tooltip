@@ -1,0 +1,25 @@
+Tooltip
+Copyright (c) 2026 RenZhi. All rights reserved.
+
+You are free to download Tooltip and use it in World of Warcraft for your
+own personal, non-commercial play.
+
+You may not, without written permission from the author:
+
+- copy, modify, or create works based on this addon or any part of its
+  code, artwork, or other files
+- redistribute or re-upload this addon, in original or modified form,
+  on any website, addon site, or service
+- sell this addon or include it in anything that is sold
+
+The official download locations are CurseForge and this repository.
+Permission requests can be made by opening an issue on the GitHub
+repository.
+
+The fonts in the Media/fonts folder (Barlow Condensed, Montserrat, Open
+Sans and Roboto) and the libraries in the libs folder (Ace3,
+CallbackHandler and LibStub) were made by others and are not covered by
+this notice. They remain under their own licences.
+
+This addon is provided as is, without warranty of any kind. The author
+is not liable for any problem arising from its use.
