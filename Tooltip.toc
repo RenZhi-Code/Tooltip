@@ -1,0 +1,43 @@
+## Interface: 120100, 120105, 16001, 50504, 38000, 20506, 11508, 11509
+## Title: |cFFFFD100Tooltip|r
+## Author: RenZhi @EU Ravencrest
+## Version: 07.12.26
+## Notes: Lightweight player tooltip enhancements with styling, positioning, and player info.
+## SavedVariables: TooltipSettings
+## OptionalDeps: LibStub
+
+# Ace3 Libraries
+embeds.xml
+
+# Localization
+Localization\Localization.lua
+Localization\deDE.lua
+Localization\esES.lua
+Localization\frFR.lua
+Localization\koKR.lua
+Localization\ruRU.lua
+Localization\zhCN.lua
+Localization\zhTW.lua
+
+# Core
+Core\Utils.lua
+Modules\FontManager.lua
+Core\ColorUtils.lua
+Core\TooltipStyling.lua
+Core\TooltipAnchoring.lua
+Modules\TextFiltering.lua
+Modules\Tooltip.lua
+Modules\IlvlScanner.lua
+Data\StatWeights.lua
+Modules\ItemStats.lua
+Modules\StatValues.lua
+Modules\StatProbe.lua
+Modules\StatBreakdown.lua
+Core\Events.lua
+
+# Configuration UI
+UI\Preview.lua
+UI\ConfigManager.lua
+
+# Entry point
+Core.lua
