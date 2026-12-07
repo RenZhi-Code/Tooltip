@@ -1,0 +1,5 @@
+package-as: Tooltip
+enable-nolib-creation: no
+ignore:
+  - .github
+  - README.md
