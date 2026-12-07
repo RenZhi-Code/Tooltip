@@ -2,7 +2,7 @@
 
 Tooltip makes World of Warcraft's tooltips cleaner and more useful. It adds information such as a player's item level and spec, compares gear with what you're wearing, and lets you decide where tooltips appear and how they look. Type `/tooltip` to open the settings. The first page is an overview of every feature, showing whether each one is on or off. Click a line to jump straight to its settings. While the settings are open, a live preview next to the window shows your changes as you make them.
 
-It runs on Retail, WoW Forever and the Classic versions (Classic Era, TBC, Wrath, Cataclysm and Mists). Options that a version of the game can't support are greyed out with a short note, rather than silently doing nothing.
+It runs on Retail, WoW Forever and the Classic versions (Classic Era, TBC, Wrath and Mists). Options that a version of the game can't support are greyed out with a short note, rather than silently doing nothing.
 
 ## Players and NPCs
 
