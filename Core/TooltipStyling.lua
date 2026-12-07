@@ -226,13 +226,73 @@ local BAR_H = 8  -- must match BAR_EXTEND above
 -- Private refs to textures we create on the health bar - stored here, not on the bar itself
 local healthBarStyling = {}
 
-function TooltipStyling:SkinHealthBar()
-    if not GameTooltipStatusBar then return end
-    if not TooltipDB or not TooltipDB.skinHealthBar then return end
+local FLAT = "Interface\\Buttons\\WHITE8X8"
+-- SharedMedia bars get added to these if some other addon loaded the lib
+local BAR_TEXTURES = {
+    { value = "Blizzard", text = "Blizzard",   tex = "Interface\\TargetingFrame\\UI-StatusBar" },
+    { value = "Flat",     text = "Flat",       tex = FLAT },
+    { value = "Raid",     text = "Raid Frame", tex = "Interface\\RaidFrame\\Raid-Bar-Hp-Fill" },
+}
 
-    GameTooltipStatusBar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
-    local barTex = GameTooltipStatusBar:GetStatusBarTexture()
-    if barTex then barTex:SetVertexColor(0.18, 0.55, 0.18, 1) end
+local function LSM() return LibStub and LibStub("LibSharedMedia-3.0", true) end
+
+local function BarTexturePath(name)
+    for i = 1, #BAR_TEXTURES do
+        if BAR_TEXTURES[i].value == name then return BAR_TEXTURES[i].tex end
+    end
+    local lsm = LSM()
+    if lsm and lsm:IsValid("statusbar", name) then return lsm:Fetch("statusbar", name, true) end
+end
+
+function TooltipStyling:BarTextureOptions()
+    local opts, seen = {}, {}
+    for i, t in ipairs(BAR_TEXTURES) do opts[i] = t; seen[t.tex] = true end
+    local lsm = LSM()
+    if lsm then
+        for _, name in ipairs(lsm:List("statusbar")) do
+            local path = lsm:Fetch("statusbar", name, true)
+            if path and not seen[path] then
+                seen[path] = true
+                opts[#opts + 1] = { value = name, text = name, tex = path }
+            end
+        end
+    end
+    return opts
+end
+
+-- what the dropdown shows when nothing's been picked yet
+function TooltipStyling:CurrentBarTexture()
+    if TooltipDB and TooltipDB.healthBarTexture then return TooltipDB.healthBarTexture end
+    return TooltipDB and TooltipDB.skinHealthBar and "Flat" or "Blizzard"
+end
+
+local origBarTex -- blizz's own, so we can put it back
+
+function TooltipStyling:ApplyBarTexture()
+    local bar = GameTooltipStatusBar
+    if not bar or not TooltipDB then return end
+    -- picked texture can vanish if its addon gets removed, fall back then
+    local path = TooltipDB.healthBarTexture and BarTexturePath(TooltipDB.healthBarTexture)
+    if not path then
+        if TooltipDB.skinHealthBar then path = FLAT
+        elseif origBarTex then path = origBarTex
+        else return end
+    end
+    if not origBarTex then
+        local t = bar:GetStatusBarTexture()
+        origBarTex = t and t:GetTexture() or "Interface\\TargetingFrame\\UI-StatusBar"
+    end
+    bar:SetStatusBarTexture(path)
+    if TooltipDB.skinHealthBar then
+        local t = bar:GetStatusBarTexture()
+        if t then t:SetVertexColor(0.18, 0.55, 0.18, 1) end
+    end
+end
+
+function TooltipStyling:SkinHealthBar()
+    if not GameTooltipStatusBar or not TooltipDB then return end
+    self:ApplyBarTexture()
+    if not TooltipDB.skinHealthBar then return end
 
     if not healthBarStyling.bg then
         local bg = GameTooltipStatusBar:CreateTexture(nil, "BACKGROUND")

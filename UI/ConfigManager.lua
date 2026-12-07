@@ -11,14 +11,10 @@ local ConfigManager = ET.ConfigManager
 -- Theme (matches ChatterNatter's settings window: dark panels, gold accent)
 local T = {
     bg         = { 0.05, 0.05, 0.05, 0.95 },
-    bgAlt      = { 0.15, 0.15, 0.15, 0.8  },
     sidebar    = { 0.10, 0.10, 0.10, 0.9  },
     accent     = { 1.00, 0.82, 0.00, 1    },  -- gold
-    accentDim  = { 0.60, 0.49, 0.00, 1    },
-    border     = { 0.30, 0.30, 0.30, 1    },
     text       = { 0.92, 0.92, 0.92, 1    },
     textDim    = { 0.70, 0.70, 0.70, 1    },
-    textHead   = { 1.00, 0.82, 0.00, 1    },
     rowHover   = { 1.00, 1.00, 1.00, 0.06 },
     on         = { 0.25, 0.85, 0.35, 1    },  -- overview "on" dot
     off        = { 0.35, 0.35, 0.35, 1    },
@@ -71,13 +67,6 @@ local function StyledButton(parent, text, width, height)
     return btn
 end
 
-local function Tex(frame, r, g, b, a)
-    local t = frame:CreateTexture(nil, "BACKGROUND")
-    t:SetAllPoints()
-    t:SetColorTexture(r, g, b, a or 1)
-    return t
-end
-
 local function Line(parent, r, g, b, a, h)
     local f = parent:CreateTexture(nil, "ARTWORK")
     f:SetHeight(h or 1)
@@ -122,22 +111,16 @@ local function WrapSetter(setFn)
     end
 end
 
--- Section header: large gold title with a faint gold rule under it
+-- Section title, same as ChatterNatter's
 function Layout:Header(text)
-    if self.y < -12 then self:Advance(6) end  -- breathing room between sections
+    if self.y < -12 then self:Advance(10) end  -- breathing room between sections
     local lbl = self.parent:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     lbl:SetPoint("TOPLEFT", self.parent, "TOPLEFT", 10, self.y)
-    lbl:SetTextColor(T.textHead[1], T.textHead[2], T.textHead[3])
     lbl:SetText(text)
     self:Advance(18)
-
-    local rule = Line(self.parent, T.accent[1], T.accent[2], T.accent[3], 0.25)
-    rule:SetPoint("TOPLEFT",  self.parent, "TOPLEFT",  10, self.y + self.pad - 2)
-    rule:SetPoint("TOPRIGHT", self.parent, "TOPRIGHT", -10, self.y + self.pad - 2)
-    self:Advance(2)
 end
 
--- Checkbox row (Blizzard check button, as in ChatterNatter)
+-- Checkbox row, same template ChatterNatter uses
 function Layout:Toggle(label, getFn, setFn, disabledFn, tip)
     setFn = WrapSetter(setFn)
     local ROW_H = 26
@@ -146,26 +129,20 @@ function Layout:Toggle(label, getFn, setFn, disabledFn, tip)
     row:SetPoint("TOPRIGHT", self.parent, "TOPRIGHT", -10, self.y)
     row:SetHeight(ROW_H)
 
-    local cb = CreateFrame("CheckButton", nil, row, "UICheckButtonTemplate")
-    cb:SetSize(24, 24)
+    local cb = CreateFrame("CheckButton", nil, row, "ChatConfigCheckButtonTemplate")
     cb:SetPoint("LEFT", 0, 0)
-    -- The template's own label is named differently across clients; use ours.
-    local tmplText = cb.Text or cb.text
-    if tmplText then tmplText:SetText("") end
-
-    local lbl = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    lbl:SetPoint("LEFT", cb, "RIGHT", 4, 1)
-    lbl:SetPoint("RIGHT", row, "RIGHT", -4, 1)
+    local lbl = cb.Text
+    lbl:SetText(label)
+    lbl:SetPoint("RIGHT", row, "RIGHT", -4, 0)
     lbl:SetJustifyH("LEFT")
     lbl:SetWordWrap(false)
-    lbl:SetText(label)
 
     local function refreshToggle()
         local on = getFn and getFn() or false
         local dis = disabledFn and disabledFn() or false
         cb:SetChecked(on and true or false)
         cb:SetEnabled(not dis)
-        lbl:SetTextColor(T.text[1], T.text[2], T.text[3], dis and 0.4 or 1)
+        lbl:SetAlpha(dis and 0.4 or 1)
     end
 
     local function toggle()
@@ -231,330 +208,215 @@ function Layout:Button(label, buttonText, onClick, disabledFn, tip)
     return row
 end
 
--- Slim custom slider (pure mouse drag - no WoW Slider widget, no quantization jitter)
+-- Blizzard slider laid out like ChatterNatter's: label above, value to the right
 function Layout:Slider(label, min, max, step, getFn, setFn, disabledFn, tip)
     setFn = WrapSetter(setFn)
-    local BLOCK_H  = 52
-    local TRACK_H  = 6
-    local THUMB_W  = 14
-    local THUMB_H  = 20
-    local TRACK_Y  = -30   -- fixed px from block top — identical for every slider
-    local TRACK_PAD = 8    -- inset from block left/right edges
-
+    step = step or 1
     local block = CreateFrame("Frame", nil, self.parent)
     block:SetPoint("TOPLEFT",  self.parent, "TOPLEFT",  10, self.y)
     block:SetPoint("TOPRIGHT", self.parent, "TOPRIGHT", -10, self.y)
-    block:SetHeight(BLOCK_H)
+    block:SetHeight(52)
 
-    local lbl = block:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    lbl:SetPoint("TOPLEFT", 2, -4)
-    lbl:SetTextColor(T.text[1], T.text[2], T.text[3])
+    local lbl = block:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    lbl:SetPoint("TOPLEFT", 0, 0)
     lbl:SetText(label)
 
-    local valLbl = block:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    valLbl:SetPoint("TOPRIGHT", -2, -4)
-    valLbl:SetJustifyH("RIGHT")
-    valLbl:SetTextColor(T.accent[1], T.accent[2], T.accent[3])
-
-    -- Track: anchored purely to block with integer constants - no font string involvement
-    local track = CreateFrame("Frame", nil, block)
-    track:SetPoint("TOPLEFT",  block, "TOPLEFT",  TRACK_PAD,  TRACK_Y)
-    track:SetPoint("TOPRIGHT", block, "TOPRIGHT", -TRACK_PAD, TRACK_Y)
-    track:SetHeight(TRACK_H)
-    Tex(track, T.border[1], T.border[2], T.border[3])
-
-    -- Filled portion
-    local fillFrame = CreateFrame("Frame", nil, track)
-    fillFrame:SetPoint("TOPLEFT",    track, "TOPLEFT")
-    fillFrame:SetPoint("BOTTOMLEFT", track, "BOTTOMLEFT")
-    fillFrame:SetWidth(1)
-    local fillTex = fillFrame:CreateTexture(nil, "ARTWORK")
-    fillTex:SetAllPoints()
-    fillTex:SetColorTexture(T.accent[1], T.accent[2], T.accent[3], 1)
-
-    -- Thumb (draggable handle)
-    local thumb = CreateFrame("Frame", nil, block)
-    thumb:SetSize(THUMB_W, THUMB_H)
-    local thumbTex = thumb:CreateTexture(nil, "ARTWORK")
-    thumbTex:SetAllPoints()
-    thumbTex:SetColorTexture(0.85, 0.85, 0.90, 1)
-
-    local currentValue = getFn and getFn() or min
-    local dragging = false
-
-    -- Round to step
-    local function snap(v)
-        if step and step > 0 then
-            v = math.floor((v - min) / step + 0.5) * step + min
-        end
-        return math.max(min, math.min(max, v))
-    end
+    local s = CreateFrame("Slider", nil, block, "OptionsSliderTemplate")
+    s:SetOrientation("HORIZONTAL")
+    s:SetWidth(200)
+    s:SetPoint("TOPLEFT", 0, -18)
+    s:SetMinMaxValues(min, max)
+    s:SetValueStep(step)
+    s:SetObeyStepOnDrag(true)
 
     local function fmt(v)
-        -- show decimals only when step is fractional
-        if step and step < 1 then
-            return string.format("%.2f", v)
-        end
+        if step < 1 then return ("%.2f"):format(v) end
         return tostring(math.floor(v + 0.5))
     end
 
-    local function setVisual(v)
-        local tw = track:GetWidth()
-        if not tw or tw < 2 then return end
-        local range = max - min
-        local frac  = range > 0 and ((v - min) / range) or 0
-        frac = math.max(0, math.min(1, frac))
-        local px = frac * tw
-        fillFrame:SetWidth(math.max(px, 1))
-        thumb:ClearAllPoints()
-        thumb:SetPoint("CENTER", track, "LEFT", px, 0)
-        valLbl:SetText(fmt(v))
-    end
+    -- template puts the value over the middle where it hits the label
+    local val = s.Text or s:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+    val:ClearAllPoints()
+    val:SetPoint("LEFT", s, "RIGHT", 10, 0)
+    val:SetJustifyH("LEFT")
+    if s.Low  then s.Low:SetText(fmt(min)) end
+    if s.High then s.High:SetText(fmt(max)) end
 
-    local function setValue(v)
-        v = snap(v)
-        currentValue = v
-        setVisual(v)
-        if TooltipDB and setFn then setFn(v) end
-    end
-
-    -- Re-sync when track width is known after first layout pass
-    track:SetScript("OnSizeChanged", function()
-        setVisual(currentValue)
+    local syncing
+    s:SetScript("OnValueChanged", function(_, v)
+        v = math.floor((v - min) / step + 0.5) * step + min
+        val:SetText(fmt(v))
+        if syncing or not TooltipDB then return end
+        setFn(v)
     end)
 
-    -- Hit area covers the full track + thumb overhang
-    local hitArea = CreateFrame("Frame", nil, block)
-    hitArea:SetPoint("TOPLEFT",     track, "TOPLEFT",     -7, 10)
-    hitArea:SetPoint("BOTTOMRIGHT", track, "BOTTOMRIGHT",  7, -10)
-    hitArea:EnableMouse(true)
-
-    local function valueFromX(x)
-        local left  = track:GetLeft()
-        local right = track:GetRight()
-        if not left or not right or right <= left then return currentValue end
-        local frac = (x - left) / (right - left)
-        return snap(min + frac * (max - min))
-    end
-
-    hitArea:SetScript("OnMouseDown", function(self, btn)
-        if btn ~= "LeftButton" then return end
+    local function sync()
         local dis = disabledFn and disabledFn() or false
-        if dis then return end
-        dragging = true
-        local cx, _ = GetCursorPosition()
-        local scale = block:GetEffectiveScale()
-        setValue(valueFromX(cx / scale))
-        self:SetScript("OnUpdate", function()
-            if not dragging then self:SetScript("OnUpdate", nil); return end
-            local mx, _ = GetCursorPosition()
-            setValue(valueFromX(mx / scale))
-        end)
-    end)
-    hitArea:SetScript("OnMouseUp", function(self)
-        dragging = false
-        self:SetScript("OnUpdate", nil)
-    end)
-
-    -- Mousewheel fine adjustment
-    hitArea:EnableMouseWheel(true)
-    hitArea:SetScript("OnMouseWheel", function(self, delta)
-        local dis = disabledFn and disabledFn() or false
-        if dis then return end
-        setValue(currentValue + delta * (step or 1))
-    end)
-
-    -- Disabled state
-    block:SetScript("OnShow", function()
-        local dis = disabledFn and disabledFn() or false
-        local a = dis and 0.35 or 1
-        lbl:SetTextColor(T.text[1], T.text[2], T.text[3], a)
-        valLbl:SetTextColor(T.accent[1], T.accent[2], T.accent[3], a)
-        thumbTex:SetVertexColor(0.85, 0.85, 0.90, a)
-        fillTex:SetVertexColor(T.accent[1], T.accent[2], T.accent[3], a)
-        hitArea:EnableMouse(not dis)
-        -- Sync value from DB on page open
         local v = getFn and getFn() or min
-        currentValue = v
-        setVisual(v)
-    end)
-
-    -- Initial value (visual synced via OnSizeChanged once width is known)
-    currentValue = getFn and getFn() or min
-    valLbl:SetText(fmt(currentValue))
+        syncing = true
+        s:SetValue(v)
+        syncing = false
+        val:SetText(fmt(v))
+        if dis then s:Disable() else s:Enable() end
+        lbl:SetAlpha(dis and 0.4 or 1)
+        val:SetAlpha(dis and 0.4 or 1)
+    end
+    block:SetScript("OnShow", sync)
+    sync()
 
     AddTip(block, tip)
-    self:Advance(BLOCK_H)
+    AddTip(s, tip)
+    self:Advance(52)
     return block
 end
 
--- Custom dropdown (button + popup list, no UIDropDownMenu)
+-- Dropdown like ChatterNatter's: boxed button, list with a tick on the current one
+local DROP_BACKDROP = {
+    bgFile = "Interface\\ChatFrame\\ChatFrameBackground",
+    edgeFile = "Interface\\Tooltips\\UI-Tooltip-Border",
+    tile = true, tileSize = 16, edgeSize = 12,
+    insets = { left = 4, right = 4, top = 4, bottom = 4 },
+}
+
 function Layout:Dropdown(label, options, getFn, setFn, disabledFn, tip)
     setFn = WrapSetter(setFn)
-    local BLOCK_H = 50
+    local W, ITEM_H = 250, 24
     local block = CreateFrame("Frame", nil, self.parent)
     block:SetPoint("TOPLEFT",  self.parent, "TOPLEFT",  10, self.y)
     block:SetPoint("TOPRIGHT", self.parent, "TOPRIGHT", -10, self.y)
-    block:SetHeight(BLOCK_H)
+    block:SetHeight(54)
 
-    local lbl = block:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    lbl:SetPoint("TOPLEFT", 2, 0)
-    lbl:SetTextColor(T.accent[1], T.accent[2], T.accent[3])
+    local lbl = block:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    lbl:SetPoint("TOPLEFT", 0, 0)
     lbl:SetText(label)
 
-    -- button
-    local btn = CreateFrame("Button", nil, block)
-    btn:SetPoint("TOPLEFT",  block, "TOPLEFT",  0, -(lbl:GetStringHeight() + 5))
-    btn:SetPoint("TOPRIGHT", block, "TOPRIGHT", 0, -(lbl:GetStringHeight() + 5))
-    btn:SetHeight(26)
-    Tex(btn, T.bgAlt[1], T.bgAlt[2], T.bgAlt[3])
+    local btn = CreateFrame("Button", nil, block, "BackdropTemplate")
+    btn:SetSize(W, 32)
+    btn:SetPoint("TOPLEFT", 0, -18)
+    btn:SetBackdrop(DROP_BACKDROP)
 
-    -- full border via 4 textures
-    local bTop = btn:CreateTexture(nil,"OVERLAY"); bTop:SetHeight(1)
-    bTop:SetPoint("TOPLEFT",btn,"TOPLEFT",0,0); bTop:SetPoint("TOPRIGHT",btn,"TOPRIGHT",0,0)
-    bTop:SetColorTexture(T.border[1],T.border[2],T.border[3],1)
-    local bBot = btn:CreateTexture(nil,"OVERLAY"); bBot:SetHeight(1)
-    bBot:SetPoint("BOTTOMLEFT",btn,"BOTTOMLEFT",0,0); bBot:SetPoint("BOTTOMRIGHT",btn,"BOTTOMRIGHT",0,0)
-    bBot:SetColorTexture(T.border[1],T.border[2],T.border[3],1)
-    local bL = btn:CreateTexture(nil,"OVERLAY"); bL:SetWidth(1)
-    bL:SetPoint("TOPLEFT",btn,"TOPLEFT",0,0); bL:SetPoint("BOTTOMLEFT",btn,"BOTTOMLEFT",0,0)
-    bL:SetColorTexture(T.border[1],T.border[2],T.border[3],1)
-    local bR = btn:CreateTexture(nil,"OVERLAY"); bR:SetWidth(1)
-    bR:SetPoint("TOPRIGHT",btn,"TOPRIGHT",0,0); bR:SetPoint("BOTTOMRIGHT",btn,"BOTTOMRIGHT",0,0)
-    bR:SetColorTexture(T.border[1],T.border[2],T.border[3],1)
+    local txt = btn:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    txt:SetPoint("LEFT", 8, 0)
+    txt:SetPoint("RIGHT", -24, 0)
+    txt:SetJustifyH("LEFT")
+    txt:SetWordWrap(false)
 
-    local btnLbl = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    btnLbl:SetPoint("LEFT", btn, "LEFT", 10, 0)
-    btnLbl:SetPoint("RIGHT", btn, "RIGHT", -24, 0)
-    btnLbl:SetJustifyH("LEFT")
-    btnLbl:SetTextColor(T.text[1], T.text[2], T.text[3])
+    local arrow = btn:CreateTexture(nil, "ARTWORK")
+    arrow:SetSize(16, 16)
+    arrow:SetPoint("RIGHT", -8, 0)
+    arrow:SetTexture("Interface\\ChatFrame\\ChatFrameExpandArrow")
 
-    -- chevron
-    local arrow = btn:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    arrow:SetPoint("RIGHT", btn, "RIGHT", -6, 0)
-    arrow:SetTextColor(T.textDim[1], T.textDim[2], T.textDim[3])
-    arrow:SetText("v")
-
-    local function getCurrentText()
-        local cur = getFn and getFn()
-        for _, opt in ipairs(options) do
-            if opt.value == cur then return opt.text end
-        end
-        return options[1] and options[1].text or ""
-    end
-
-    local function refreshBtn()
+    local function paint(hover)
         local dis = disabledFn and disabledFn() or false
-        btnLbl:SetText(getCurrentText())
-        btnLbl:SetTextColor(T.text[1], T.text[2], T.text[3], dis and 0.4 or 1)
-        arrow:SetTextColor(T.textDim[1], T.textDim[2], T.textDim[3], dis and 0.4 or 1)
+        if hover and not dis then
+            btn:SetBackdropColor(0.15, 0.15, 0.15, 0.9)
+            btn:SetBackdropBorderColor(0.6, 0.6, 0.6, 1)
+        else
+            btn:SetBackdropColor(0.1, 0.1, 0.1, 0.8)
+            btn:SetBackdropBorderColor(0.4, 0.4, 0.4, 1)
+        end
+        btn:SetAlpha(dis and 0.5 or 1)
+        lbl:SetAlpha(dis and 0.5 or 1)
     end
 
-    block:SetScript("OnShow", refreshBtn)
-    refreshBtn()
-
-    -- popup
-    local popup = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
-    popup:SetFrameStrata("TOOLTIP")
-    popup:SetFrameLevel(200)
-    popup:Hide()
-    Tex(popup, T.sidebar[1], T.sidebar[2], T.sidebar[3])
-    local pTop = popup:CreateTexture(nil,"OVERLAY"); pTop:SetHeight(1)
-    pTop:SetPoint("TOPLEFT",popup,"TOPLEFT"); pTop:SetPoint("TOPRIGHT",popup,"TOPRIGHT")
-    pTop:SetColorTexture(T.accent[1],T.accent[2],T.accent[3],0.7)
-    local pBot = popup:CreateTexture(nil,"OVERLAY"); pBot:SetHeight(1)
-    pBot:SetPoint("BOTTOMLEFT",popup,"BOTTOMLEFT"); pBot:SetPoint("BOTTOMRIGHT",popup,"BOTTOMRIGHT")
-    pBot:SetColorTexture(T.border[1],T.border[2],T.border[3],1)
-    local pL = popup:CreateTexture(nil,"OVERLAY"); pL:SetWidth(1)
-    pL:SetPoint("TOPLEFT",popup,"TOPLEFT"); pL:SetPoint("BOTTOMLEFT",popup,"BOTTOMLEFT")
-    pL:SetColorTexture(T.border[1],T.border[2],T.border[3],1)
-    local pR = popup:CreateTexture(nil,"OVERLAY"); pR:SetWidth(1)
-    pR:SetPoint("TOPRIGHT",popup,"TOPRIGHT"); pR:SetPoint("BOTTOMRIGHT",popup,"BOTTOMRIGHT")
-    pR:SetColorTexture(T.border[1],T.border[2],T.border[3],1)
-
-    local ITEM_H = 24
-    popup:SetWidth(300)
-    popup:SetHeight(#options * ITEM_H + 2)
-
-    for i, opt in ipairs(options) do
-        local item = CreateFrame("Button", nil, popup)
-        item:SetPoint("TOPLEFT",  popup, "TOPLEFT",  1, -(i-1)*ITEM_H - 1)
-        item:SetPoint("TOPRIGHT", popup, "TOPRIGHT", -1, -(i-1)*ITEM_H - 1)
-        item:SetHeight(ITEM_H)
-
-        local itemBg = item:CreateTexture(nil, "BACKGROUND")
-        itemBg:SetAllPoints(); itemBg:SetColorTexture(0,0,0,0)
-
-        local itemLbl = item:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-        itemLbl:SetPoint("LEFT", item, "LEFT", 10, 0)
-        itemLbl:SetTextColor(T.text[1], T.text[2], T.text[3])
-        itemLbl:SetText(opt.text)
-
-        item:SetScript("OnEnter", function()
-            itemBg:SetColorTexture(T.accent[1], T.accent[2], T.accent[3], 0.18)
-        end)
-        item:SetScript("OnLeave", function()
-            local cur = getFn and getFn()
-            itemBg:SetColorTexture(T.accent[1], T.accent[2], T.accent[3],
-                cur == opt.value and 0.12 or 0)
-        end)
-        item:SetScript("OnClick", function()
-            if TooltipDB and setFn then setFn(opt.value) end
-            refreshBtn()
-            popup:Hide()
-            -- Re-fire OnShow on sibling widgets so ones gated on this value
-            -- (e.g. Border Width under Rounded) update their disabled state now
-            local page = self.parent
-            if page and page:IsShown() then page:Hide(); page:Show() end
-        end)
-
-        -- show active item tinted
-        item:SetScript("OnShow", function()
-            local cur = getFn and getFn()
-            itemBg:SetColorTexture(T.accent[1], T.accent[2], T.accent[3],
-                cur == opt.value and 0.12 or 0)
-        end)
+    local function refresh()
+        local cur = getFn and getFn()
+        local shown = options[1] and options[1].text or ""
+        for _, o in ipairs(options) do
+            if o.value == cur then shown = o.text break end
+        end
+        txt:SetText(shown)
+        paint(false)
     end
 
-    -- close popup when clicking outside
-    popup:SetScript("OnHide", function() end)
+    local menu = CreateFrame("Frame", nil, UIParent, "BackdropTemplate")
+    menu:SetFrameStrata("FULLSCREEN_DIALOG")
+    menu:SetFrameLevel(1000)
+    menu:SetBackdrop(DROP_BACKDROP)
+    menu:SetBackdropColor(0.1, 0.1, 0.1, 0.95)
+    menu:SetBackdropBorderColor(0.5, 0.5, 0.5, 1)
+    menu:SetSize(W, math.min(#options * ITEM_H + 8, 200))
+    menu:Hide()
+
+    local sf = CreateFrame("ScrollFrame", nil, menu, "UIPanelScrollFrameTemplate")
+    sf:SetPoint("TOPLEFT", 4, -4)
+    sf:SetPoint("BOTTOMRIGHT", -24, 4)
+    local list = CreateFrame("Frame", nil, sf)
+    list:SetSize(W - 28, #options * ITEM_H)
+    sf:SetScrollChild(list)
+
     local closer = CreateFrame("Frame", nil, UIParent)
     closer:SetAllPoints()
-    closer:SetFrameStrata("DIALOG")
     closer:EnableMouse(true)
+    closer:SetFrameStrata("FULLSCREEN_DIALOG")
+    closer:SetFrameLevel(999)
     closer:Hide()
-    closer:SetScript("OnMouseDown", function()
-        popup:Hide(); closer:Hide()
-    end)
+    local function close() menu:Hide(); closer:Hide() end
+    closer:SetScript("OnMouseDown", close)
+
+    local ticks = {}
+    for i, o in ipairs(options) do
+        local it = CreateFrame("Button", nil, list)
+        it:SetSize(W - 28, ITEM_H)
+        it:SetPoint("TOPLEFT", 0, -(i - 1) * ITEM_H)
+        local hl = it:CreateTexture(nil, "HIGHLIGHT")
+        hl:SetAllPoints()
+        hl:SetColorTexture(0.2, 0.2, 0.2, 0.5)
+
+        local tick = it:CreateTexture(nil, "ARTWORK")
+        tick:SetSize(16, 16)
+        tick:SetPoint("RIGHT", -4, 0)
+        tick:SetTexture("Interface\\Common\\Indicator-Yellow")
+        ticks[i] = tick
+
+        local fs = it:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        fs:SetPoint("LEFT", 8, 0)
+        fs:SetJustifyH("LEFT")
+        fs:SetWordWrap(false)
+        fs:SetText(o.text)
+
+        if o.tex then -- little sample of the texture
+            local sample = it:CreateTexture(nil, "ARTWORK")
+            sample:SetTexture(o.tex)
+            sample:SetVertexColor(0.18, 0.55, 0.18)
+            sample:SetPoint("TOPRIGHT", tick, "TOPLEFT", -6, -1)
+            sample:SetPoint("BOTTOMRIGHT", tick, "BOTTOMLEFT", -6, 1)
+            sample:SetWidth(70)
+            fs:SetPoint("RIGHT", sample, "LEFT", -6, 0)
+        else
+            fs:SetPoint("RIGHT", tick, "LEFT", -4, 0)
+        end
+
+        it:SetScript("OnClick", function()
+            close()
+            if TooltipDB and setFn then setFn(o.value) end
+            -- re-show the page so widgets gated on this value update
+            local page = self.parent
+            if page:IsShown() then page:Hide(); page:Show() end
+        end)
+    end
 
     btn:SetScript("OnClick", function()
-        local dis = disabledFn and disabledFn() or false
-        if dis then return end
-        if popup:IsShown() then
-            popup:Hide(); closer:Hide()
-        else
-            popup:SetWidth(btn:GetWidth())
-            popup:ClearAllPoints()
-            popup:SetPoint("TOPLEFT", btn, "BOTTOMLEFT", 0, -1)
-            popup:Show(); closer:Show()
-        end
+        if disabledFn and disabledFn() then return end
+        if menu:IsShown() then close() return end
+        local cur = getFn and getFn()
+        for i, o in ipairs(options) do ticks[i]:SetShown(o.value == cur) end
+        menu:ClearAllPoints()
+        menu:SetPoint("TOPLEFT", btn, "BOTTOMLEFT", 0, -2)
+        menu:Show()
+        closer:Show()
     end)
 
-    btn:SetScript("OnEnter", function()
-        bTop:SetColorTexture(T.accent[1], T.accent[2], T.accent[3], 0.7)
-        bBot:SetColorTexture(T.accent[1], T.accent[2], T.accent[3], 0.7)
-        bL:SetColorTexture(T.accent[1], T.accent[2], T.accent[3], 0.7)
-        bR:SetColorTexture(T.accent[1], T.accent[2], T.accent[3], 0.7)
-    end)
-    btn:SetScript("OnLeave", function()
-        bTop:SetColorTexture(T.border[1], T.border[2], T.border[3], 1)
-        bBot:SetColorTexture(T.border[1], T.border[2], T.border[3], 1)
-        bL:SetColorTexture(T.border[1], T.border[2], T.border[3], 1)
-        bR:SetColorTexture(T.border[1], T.border[2], T.border[3], 1)
-    end)
+    block:SetScript("OnShow", refresh)
+    block:SetScript("OnHide", close)
+    refresh()
 
     AddTip(block, tip)
-    self:Advance(BLOCK_H)
+    local showTip = block:GetScript("OnEnter")
+    btn:SetScript("OnEnter", function() paint(true); if showTip then showTip(btn) end end)
+    btn:SetScript("OnLeave", function() paint(false); GameTooltip:Hide() end)
+
+    self:Advance(54)
     return block
 end
 
@@ -567,24 +429,21 @@ function Layout:ColorSwatch(label, getRGBA, setRGBA, disabledFn, tip)
     row:SetPoint("TOPRIGHT", self.parent, "TOPRIGHT", -10, self.y)
     row:SetHeight(ROW_H)
 
-    local swatch = CreateFrame("Button", nil, row)
-    swatch:SetSize(22, 22); swatch:SetPoint("LEFT", 2, 0)
-    -- border around swatch
-    local swBg = swatch:CreateTexture(nil, "BACKGROUND")
-    swBg:SetAllPoints(); swBg:SetColorTexture(T.border[1], T.border[2], T.border[3])
-    local swTex = swatch:CreateTexture(nil, "OVERLAY")
-    swTex:SetPoint("TOPLEFT", 1, -1); swTex:SetPoint("BOTTOMRIGHT", -1, 1)
+    -- swatch as in ChatterNatter
+    local swatch = CreateFrame("Button", nil, row, "BackdropTemplate")
+    swatch:SetSize(20, 20); swatch:SetPoint("LEFT", 2, 0)
+    swatch:SetBackdrop(BOX_BACKDROP)
+    swatch:SetBackdropBorderColor(0.4, 0.4, 0.4, 1)
 
     local lbl = row:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     lbl:SetPoint("LEFT", swatch, "RIGHT", 8, 0)
-    lbl:SetTextColor(T.text[1], T.text[2], T.text[3])
     lbl:SetText(label)
 
     local function readColor()
         if getRGBA then return getRGBA() end; return 0, 0, 0, 1
     end
     local function refreshSwatch()
-        local r, g, b = readColor(); swTex:SetColorTexture(r, g, b, 1)
+        local r, g, b = readColor(); swatch:SetBackdropColor(r, g, b, 1)
     end
     swatch:SetScript("OnShow", function()
         refreshSwatch()
@@ -599,7 +458,7 @@ function Layout:ColorSwatch(label, getRGBA, setRGBA, disabledFn, tip)
                 swatchFunc  = function()
                     local nr,ng,nb = ColorPickerFrame:GetColorRGB()
                     local na = 1 - ColorPickerFrame:GetColorAlpha()
-                    if setRGBA then setRGBA(nr,ng,nb,na) end; swTex:SetColorTexture(nr,ng,nb,1)
+                    if setRGBA then setRGBA(nr,ng,nb,na) end; swatch:SetBackdropColor(nr,ng,nb,1)
                 end,
                 opacityFunc = function()
                     local nr,ng,nb = ColorPickerFrame:GetColorRGB()
@@ -607,7 +466,7 @@ function Layout:ColorSwatch(label, getRGBA, setRGBA, disabledFn, tip)
                     if setRGBA then setRGBA(nr,ng,nb,na) end
                 end,
                 cancelFunc  = function()
-                    if setRGBA then setRGBA(r,g,b,a) end; swTex:SetColorTexture(r,g,b,1)
+                    if setRGBA then setRGBA(r,g,b,a) end; swatch:SetBackdropColor(r,g,b,1)
                 end,
             })
         else
@@ -616,11 +475,11 @@ function Layout:ColorSwatch(label, getRGBA, setRGBA, disabledFn, tip)
             ColorPickerFrame.func=function()
                 local nr,ng,nb=ColorPickerFrame:GetColorRGB()
                 local na=1-OpacitySliderFrame:GetValue()
-                if setRGBA then setRGBA(nr,ng,nb,na) end; swTex:SetColorTexture(nr,ng,nb,1)
+                if setRGBA then setRGBA(nr,ng,nb,na) end; swatch:SetBackdropColor(nr,ng,nb,1)
             end
             ColorPickerFrame.opacityFunc=ColorPickerFrame.func
             ColorPickerFrame.cancelFunc=function()
-                if setRGBA then setRGBA(r,g,b,a) end; swTex:SetColorTexture(r,g,b,1)
+                if setRGBA then setRGBA(r,g,b,a) end; swatch:SetBackdropColor(r,g,b,1)
             end
             ColorPickerFrame:Show()
         end
@@ -678,7 +537,7 @@ local function UsesMode(mode)
     return (TooltipDB.anchoring or "default") == mode or TooltipDB.worldAnchoring == mode
 end
 
-Pages.positioning = function(layout)
+Pages.preview = function(layout)
     layout:Header("Preview")
     layout:Toggle("Show Live Preview",
         function() return ET.Preview and ET.Preview.IsEnabled() end,
@@ -687,7 +546,9 @@ Pages.positioning = function(layout)
         end,
         nil,
         "Shows a sample tooltip beside this window using your current settings, so you can see styling and content changes as you make them.\n\nIn Fixed Position mode a gold crosshair marks the screen anchor your real tooltip uses.\n\nRemembered between sessions; hides when you close this window.")
+end
 
+Pages.positioning = function(layout)
     layout:Header("Positioning")
     layout:Dropdown("Tooltip Position",
         {
@@ -770,7 +631,9 @@ Pages.positioning = function(layout)
         function(v) if TooltipDB then TooltipDB.fixedAnchorY = v end end,
         function() return not enabled() or not UsesMode("fixed") end,
         "Vertical pixel offset from the anchor. Negative = down, positive = up.")
+end
 
+Pages.exclude = function(layout)
     layout:Header("Don't Move Tooltips From These Addons")
     local presets = ET.TooltipAnchoring and ET.TooltipAnchoring.EXCLUDE_PRESETS or {}
     for _, preset in ipairs(presets) do
@@ -816,14 +679,16 @@ local function LineToggle(layout, label, key, tip, isHideKey, requires)
         tip)
 end
 
-Pages.player = function(layout)
+Pages.inspect = function(layout)
     layout:Header("Inspection")
     layout:Toggle("Enable Inspect",
         function() return TooltipDB and TooltipDB.enableInspect end,
         function(v) if TooltipDB then TooltipDB.enableInspect = v end end,
         function() return not enabled() end,
         "Sends inspect requests to nearby players to retrieve their spec and item level. Disable to avoid sending any inspect traffic.")
+end
 
+Pages.names = function(layout)
     layout:Header("Player Name")
     LineToggle(layout, "Show Class Icon", "showClassIcon",
         "Adds a small class icon next to the player's name.")
@@ -831,7 +696,9 @@ Pages.player = function(layout)
         "Shows the player's title in their name, e.g. 'the Patient'.")
     LineToggle(layout, "Show Realm", "showRealm",
         "Shows the realm after the name for players from other realms, e.g. '-Silvermoon'.")
+end
 
+Pages.playerlines = function(layout)
     layout:Header("Player Lines")
     LineToggle(layout, "Show Guild", "hideGuildLine",
         "Shows the player's guild name. Turning this off also hides the Guild Rank line.", true)
@@ -845,7 +712,9 @@ Pages.player = function(layout)
         "Shows the PvP line when a unit is flagged.", true)
     LineToggle(layout, "Show Right-Click Hint", "hideRightClickText",
         "Shows the 'Right-click for more options' hint Blizzard adds to some tooltips.", true)
+end
 
+Pages.extrainfo = function(layout)
     layout:Header("Extra Info")
     LineToggle(layout, "Show Guild Rank", "showGuildRank",
         "Adds the player's guild rank below their guild name.")
@@ -857,7 +726,9 @@ Pages.player = function(layout)
         "Shows the player's current spec (e.g. Restoration, Fury). Requires Inspect for other players.", nil, "spec")
     LineToggle(layout, "Show Power / Mana", "showPower",
         "Adds the unit's current and maximum power with a percentage. Shows whichever resource the unit actually uses: mana, rage, energy, focus and so on.")
+end
 
+Pages.npclines = function(layout)
     layout:Header("NPC Lines")
     LineToggle(layout, "Show NPC Subtitle", "showNPCTitle",
         "Shows the line under an NPC's name, such as '<Innkeeper>', or a pet's owner.")
@@ -865,20 +736,35 @@ Pages.player = function(layout)
         "Shows the 'Level 70 Beast (Elite)' line on NPCs and creatures.")
     LineToggle(layout, "Show NPC Faction", "showNPCFactionLine",
         "Shows the NPC's reputation faction, e.g. 'Valdrakken Accord'.")
+end
 
-    layout:Header("Health Bars")
-    layout:Toggle("Extend Background Over Health Bar",
-        function() return TooltipDB and TooltipDB.skinHealthBar end,
-        function(v) if TooltipDB then TooltipDB.skinHealthBar = v end end,
-        function() return not enabled() end,
-        "Extends the tooltip background downward to visually enclose the health bar, making it appear as one unified element.")
+Pages.barshow = function(layout)
+    layout:Header("Visibility")
     LineToggle(layout, "Show Player Health Bar", "hideHealthBar",
         "Shows the health bar on player tooltips.", true)
     LineToggle(layout, "Show NPC Health Bar", "hideNPCHealthBar",
         "Shows the health bar on NPC and creature tooltips.", true)
 end
 
-Pages.items = function(layout)
+Pages.barstyle = function(layout)
+    layout:Header("Style")
+    layout:Toggle("Extend Background Over Health Bar",
+        function() return TooltipDB and TooltipDB.skinHealthBar end,
+        function(v) if TooltipDB then TooltipDB.skinHealthBar = v end end,
+        function() return not enabled() end,
+        "Extends the tooltip background downward to visually enclose the health bar, making it appear as one unified element.")
+    layout:Dropdown("Health Bar Texture", ET.TooltipStyling:BarTextureOptions(),
+        function() return ET.TooltipStyling:CurrentBarTexture() end,
+        function(v)
+            if not TooltipDB then return end
+            TooltipDB.healthBarTexture = v
+            ET.TooltipStyling:ApplyBarTexture()
+        end,
+        function() return not enabled() end,
+        "Texture for the tooltip health bar. Textures from SharedMedia are listed too if another addon provides them.")
+end
+
+Pages.playertips = function(layout)
     layout:Header("Player Tooltips")
     LineToggle(layout, "Show Item Level", "showIlvl",
         "Adds average equipped item level to player tooltips. Requires Inspect for other players.")
@@ -886,7 +772,9 @@ Pages.items = function(layout)
         "Adds a secondary stats line. For yourself it shows your real percentages (including buffs). For other players it shows the total Crit / Haste / Mastery / Versatility rating on their gear, highest first, so you can see what they stack. Requires Inspect for other players.")
     LineToggle(layout, "Show Resistances", "showResists",
         "Adds a Resist line with Fire, Nature, Frost, Shadow and Arcane resistance (only schools above 0). For yourself it's your real total including buffs; for other players it's the resistance on their gear. Requires Inspect for other players.", nil, "classic")
+end
 
+Pages.itemtips = function(layout)
     layout:Header("Item Tooltips")
     LineToggle(layout, "Show Item Level vs Equipped", "showItemIlvlDiff",
         "On gear you could wear, shows how many item levels it is above or below what you have equipped in that slot. Rings, trinkets and one-hand weapons compare against your lower equipped piece.")
@@ -904,13 +792,15 @@ Pages.items = function(layout)
         LineToggle(layout, "Show Upgrade / Downgrade %", "showUpgradeScore",
             "Scores gear with your current spec's stat weights (Ask Mr. Robot, via Pawn) and shows how much better or worse it is than what you have equipped. Weapon damage isn't included, and weights are a guide, not a sim.", nil, "modern")
     end
+end
 
+Pages.charsheet = function(layout)
     layout:Header("Character Sheet")
     LineToggle(layout, "Show True Stat Values", "showTrueStatValues",
         "Adds lines to the Crit, Haste, Mastery, Versatility, Leech, Avoidance and Speed tooltips on your character sheet: rating left after diminishing returns, effective %, Versatility damage/reduction split, rating per 1%, and rating to the next DR bracket.", nil, "modern")
 end
 
-Pages.appearance = function(layout)
+Pages.background = function(layout)
     layout:Header("Background")
     layout:ColorSwatch("Background Color",
         function()
@@ -941,6 +831,9 @@ Pages.appearance = function(layout)
         function(v) if TooltipDB then TooltipDB.classColoredBackground = v end end,
         function() return not enabled() end,
         "Tints the background with the hovered player's class color. Player tooltips only.")
+end
+
+Pages.border = function(layout)
     layout:Header("Border")
     layout:Dropdown("Border Style",
         {
@@ -982,7 +875,7 @@ Pages.appearance = function(layout)
         "Colors item tooltip borders by item quality. Item tooltips only.")
 end
 
-Pages.text = function(layout)
+Pages.textcolors = function(layout)
     layout:Header("Text Colors")
     layout:Toggle("Reaction-Colored Text",
         function() return TooltipDB and TooltipDB.useReactionColoring end,
@@ -994,6 +887,9 @@ Pages.text = function(layout)
         function(v) if TooltipDB then TooltipDB.enableCustomClassColors = v end end,
         function() return not enabled() end,
         "Uses the addon's class color definitions instead of Blizzard defaults.")
+end
+
+Pages.fonts = function(layout)
     layout:Header("Fonts")
     layout:Dropdown("Font Family",
         {
@@ -1078,60 +974,63 @@ local OVERVIEW = {
             if m == "same" then return false, "Same as above" end
             return true, POSITION_TEXT[m] or m
         end, info = true },
-        { "Live preview", "positioning", function()
+        { "Live preview", "preview", function()
             return ET.Preview and ET.Preview.IsEnabled and ET.Preview.IsEnabled() and true or false
         end },
     } },
     { title = "Player Info", rows = {
-        { "Inspect players",   "player", On("enableInspect") },
-        { "Class icon",        "player", Shown("showClassIcon") },
-        { "Title",             "player", Shown("showTitle") },
-        { "Realm",             "player", Shown("showRealm") },
-        { "Guild",             "player", NotHidden("hideGuildLine") },
-        { "Guild rank",        "player", Shown("showGuildRank") },
-        { "Level & race",      "player", Shown("showLevelLine") },
-        { "Spec & class line", "player", NotHidden("hideSpecializationAndClassText"), requires = "modern" },
-        { "Target",            "player", Shown("showTarget") },
-        { "Role",              "player", Shown("showRoleIcon"), requires = "spec" },
-        { "Specialization",    "player", Shown("showSpec"), requires = "spec" },
-        { "Power / mana",      "player", Shown("showPower") },
-        { "NPC subtitle",      "player", Shown("showNPCTitle") },
-        { "NPC level & type",  "player", Shown("showNPCLevelLine") },
-        { "Player health bar", "player", NotHidden("hideHealthBar") },
-        { "NPC health bar",    "player", NotHidden("hideNPCHealthBar") },
+        { "Inspect players",   "inspect", On("enableInspect") },
+        { "Class icon",        "names", Shown("showClassIcon") },
+        { "Title",             "names", Shown("showTitle") },
+        { "Realm",             "names", Shown("showRealm") },
+        { "Guild",             "playerlines", NotHidden("hideGuildLine") },
+        { "Guild rank",        "extrainfo", Shown("showGuildRank") },
+        { "Level & race",      "playerlines", Shown("showLevelLine") },
+        { "Spec & class line", "playerlines", NotHidden("hideSpecializationAndClassText"), requires = "modern" },
+        { "Target",            "extrainfo", Shown("showTarget") },
+        { "Role",              "extrainfo", Shown("showRoleIcon"), requires = "spec" },
+        { "Specialization",    "extrainfo", Shown("showSpec"), requires = "spec" },
+        { "Power / mana",      "extrainfo", Shown("showPower") },
+        { "NPC subtitle",      "npclines", Shown("showNPCTitle") },
+        { "NPC level & type",  "npclines", Shown("showNPCLevelLine") },
+        { "Player health bar", "barshow", NotHidden("hideHealthBar") },
+        { "NPC health bar",    "barshow", NotHidden("hideNPCHealthBar") },
     } },
     { title = "Items & Stats", rows = {
-        { "Player item level",    "items", Shown("showIlvl") },
-        { "Player stats",         "items", Shown("showStats") },
-        { "Resistances",          "items", Shown("showResists"), requires = "classic" },
-        { "Item level vs equipped","items", Shown("showItemIlvlDiff") },
-        { "Stat comparison",      "items", function()
+        { "Player item level",    "playertips", Shown("showIlvl") },
+        { "Player stats",         "playertips", Shown("showStats") },
+        { "Resistances",          "playertips", Shown("showResists"), requires = "classic" },
+        { "Item level vs equipped","itemtips", Shown("showItemIlvlDiff") },
+        { "Stat comparison",      "itemtips", function()
             local on = DB("showItemStatDiff") ~= false
             return on, on and DB("itemStatDiffShiftOnly") == true and "With Shift" or nil
         end },
-        { compat.isForever and "What a swap does" or "Upgrade %", "items", Shown("showUpgradeScore"),
+        { compat.isForever and "What a swap does" or "Upgrade %", "itemtips", Shown("showUpgradeScore"),
             requires = not compat.isForever and "modern" or nil },
-        { "True stat values",     "items", Shown("showTrueStatValues"), requires = "modern" },
+        { "True stat values",     "charsheet", Shown("showTrueStatValues"), requires = "modern" },
     } },
     { title = "Appearance", rows = {
-        { "Border style", "appearance", function()
+        { "Border style", "border", function()
             return true, DB("borderStyle") == "rounded" and "Rounded" or "Flat"
         end, info = true },
-        { "Fade background",       "appearance", On("backgroundFade") },
-        { "Reaction background",   "appearance", On("reactionColoredBackground") },
-        { "Class background",      "appearance", On("classColoredBackground") },
-        { "Class border",          "appearance", On("classColoredBorder") },
-        { "Item-quality border",   "appearance", On("itemQualityBorder") },
-        { "Health bar background", "appearance", On("skinHealthBar"), page = "player" },
+        { "Fade background",       "background", On("backgroundFade") },
+        { "Reaction background",   "background", On("reactionColoredBackground") },
+        { "Class background",      "background", On("classColoredBackground") },
+        { "Class border",          "border", On("classColoredBorder") },
+        { "Item-quality border",   "border", On("itemQualityBorder") },
+        { "Health bar background", "barstyle", On("skinHealthBar") },
+        { "Health bar texture", "barstyle", function()
+            return true, ET.TooltipStyling:CurrentBarTexture()
+        end, info = true },
     } },
     { title = "Text & Fonts", rows = {
-        { "Font", "text", function()
+        { "Font", "fonts", function()
             local path = DB("fontFamily") or ""
             local file = path:match("([^\\/]+)$") or path
             return true, FONT_TEXT[file] or file
         end, info = true },
-        { "Reaction-coloured text", "text", On("useReactionColoring") },
-        { "Custom class colours",   "text", On("enableCustomClassColors") },
+        { "Reaction-coloured text", "textcolors", On("useReactionColoring") },
+        { "Custom class colours",   "textcolors", On("enableCustomClassColors") },
     } },
 }
 
@@ -1211,7 +1110,7 @@ Pages.overview = function(layout)
                 state:SetText(detail and ("|cff777777" .. detail .. "|r") or "|cff666666Off|r")
             end
 
-            local page = def.page or def[2]
+            local page = def[2]
             row:SetScript("OnClick", function() RebuildPage(page) end)
             row:SetScript("OnEnter", function(self)
                 GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -1236,15 +1135,34 @@ Pages.overview = function(layout)
     layout.y = math.min(colY[1], colY[2])
 end
 
--- Nav
+-- Nav, laid out like ChatterNatter's: categories with their pages indented
+-- under them. A category opens its first page.
 local NAV = {
-    { id = "overview",    label = "Overview"     },
-    { id = "general",     label = "General"      },
-    { id = "positioning", label = "Positioning"  },
-    { id = "player",      label = "Player Info"  },
-    { id = "items",       label = "Items & Stats" },
-    { id = "appearance",  label = "Appearance"   },
-    { id = "text",        label = "Text & Fonts" },
+    { id = "overview",    label = "Overview" },
+    { id = "general",     label = "General" },
+    { label = "Positioning",   open = "positioning" },
+    { id = "positioning", label = "Position",          sub = true },
+    { id = "exclude",     label = "Addon Exceptions",  sub = true },
+    { id = "preview",     label = "Live Preview",      sub = true },
+    { label = "Player Info",   open = "inspect" },
+    { id = "inspect",     label = "Inspection",        sub = true },
+    { id = "names",       label = "Player Name",       sub = true },
+    { id = "playerlines", label = "Player Lines",      sub = true },
+    { id = "extrainfo",   label = "Extra Info",        sub = true },
+    { id = "npclines",    label = "NPC Lines",         sub = true },
+    { label = "Items & Stats", open = "playertips" },
+    { id = "playertips",  label = "Player Tooltips",   sub = true },
+    { id = "itemtips",    label = "Item Tooltips",     sub = true },
+    { id = "charsheet",   label = "Character Sheet",   sub = true },
+    { label = "Health Bars",   open = "barshow" },
+    { id = "barshow",     label = "Visibility",        sub = true },
+    { id = "barstyle",    label = "Style",             sub = true },
+    { label = "Appearance",    open = "background" },
+    { id = "background",  label = "Background",        sub = true },
+    { id = "border",      label = "Border",            sub = true },
+    { label = "Text & Fonts",  open = "textcolors" },
+    { id = "textcolors",  label = "Text Colors",       sub = true },
+    { id = "fonts",       label = "Fonts",             sub = true },
 }
 
 -- Window
@@ -1263,11 +1181,15 @@ local CONTENT_X        = SIDEBAR_X + SIDEBAR_W + 10
 -- gold text and a solid gold accent bar.
 local function PaintSidebar()
     for _, b in ipairs(sidebarButtons) do
-        if b.pageId == currentPageId then
+        if b.pageId and b.pageId == currentPageId then
             b:SetBackdropColor(0.2, 0.2, 0.2, 1)
             b:SetBackdropBorderColor(T.accent[1], T.accent[2], T.accent[3], 1)
             b.labelFs:SetTextColor(T.accent[1], T.accent[2], T.accent[3])
-            b.accentBar:SetColorTexture(T.accent[1], T.accent[2], T.accent[3], 1)
+            if b.accentBar then b.accentBar:SetColorTexture(T.accent[1], T.accent[2], T.accent[3], 1) end
+        elseif b.isSub then
+            b:SetBackdropColor(0.12, 0.12, 0.12, 0.7)
+            b:SetBackdropBorderColor(0.25, 0.25, 0.25, 0.6)
+            b.labelFs:SetTextColor(0.7, 0.7, 0.7)
         else
             b:SetBackdropColor(0.15, 0.15, 0.15, 0.8)
             b:SetBackdropBorderColor(0.35, 0.35, 0.35, 0.8)
@@ -1388,25 +1310,38 @@ local function EnsureConfigFrame()
     sidebar:SetBackdropColor(T.sidebar[1], T.sidebar[2], T.sidebar[3], T.sidebar[4])
     sidebar:SetBackdropBorderColor(0.3, 0.3, 0.3, 1)
 
+    -- scrolls like ChatterNatter's, the list is taller than the window
+    local navScroll = CreateFrame("ScrollFrame", nil, sidebar, "UIPanelScrollFrameTemplate")
+    navScroll:SetPoint("TOPLEFT", 4, -4)
+    navScroll:SetPoint("BOTTOMRIGHT", -20, 4)
+    local nav = CreateFrame("Frame", nil, navScroll)
+    nav:SetWidth(SIDEBAR_W - 24)
+    navScroll:SetScrollChild(nav)
+
     sidebarButtons = {}
-    local BTN_H, SPACING = 34, 2
-    local btnY = -8
+    local CAT_H, SUB_H, SPACING, INDENT = 34, 28, 2, 14
+    local btnY = -4
     for _, entry in ipairs(NAV) do
-        local b = CreateFrame("Button", nil, sidebar, "BackdropTemplate")
-        b:SetSize(SIDEBAR_W - 16, BTN_H)
-        b:SetPoint("TOPLEFT", sidebar, "TOPLEFT", 8, btnY)
+        local h = entry.sub and SUB_H or CAT_H
+        local x = entry.sub and 4 + INDENT or 4
+        local b = CreateFrame("Button", nil, nav, "BackdropTemplate")
+        b:SetSize(SIDEBAR_W - 32 - x, h)
+        b:SetPoint("TOPLEFT", nav, "TOPLEFT", x, btnY)
         b:SetBackdrop(BUTTON_BACKDROP)
         b.pageId = entry.id
+        b.isSub = entry.sub
 
         local hl = b:CreateTexture(nil, "HIGHLIGHT")
         hl:SetAllPoints(); hl:SetColorTexture(0.3, 0.3, 0.3, 0.3)
 
-        local accent = b:CreateTexture(nil, "ARTWORK")
-        accent:SetSize(3, BTN_H - 6)
-        accent:SetPoint("LEFT", b, "LEFT", 2, 0)
-        b.accentBar = accent
+        if not entry.sub then
+            local accent = b:CreateTexture(nil, "ARTWORK")
+            accent:SetSize(3, h - 6)
+            accent:SetPoint("LEFT", b, "LEFT", 2, 0)
+            b.accentBar = accent
+        end
 
-        local labelFs = b:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+        local labelFs = b:CreateFontString(nil, "OVERLAY", entry.sub and "GameFontNormalSmall" or "GameFontNormal")
         labelFs:SetPoint("LEFT", b, "LEFT", 10, 0)
         labelFs:SetPoint("RIGHT", b, "RIGHT", -4, 0)
         labelFs:SetJustifyH("LEFT")
@@ -1414,10 +1349,12 @@ local function EnsureConfigFrame()
         labelFs:SetText(entry.label)
         b.labelFs = labelFs
 
-        b:SetScript("OnClick", function(self) RebuildPage(self.pageId) end)
+        local page = entry.id or entry.open
+        b:SetScript("OnClick", function() RebuildPage(page) end)
         sidebarButtons[#sidebarButtons + 1] = b
-        btnY = btnY - (BTN_H + SPACING)
+        btnY = btnY - (h + SPACING)
     end
+    nav:SetHeight(-btnY + 4)
     PaintSidebar()
 
     -- Content: scroll pane to the right of the sidebar

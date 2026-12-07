@@ -95,6 +95,7 @@ function ET:RefreshConfig()
     ET.ConfigManager.ClearCache()
 
     ET.FontManager:EnsureFontsCreated()
+    ET.TooltipStyling:ApplyBarTexture()
     self:RefreshRuntime()
 
     if TooltipDB and TooltipDB.debugMode then

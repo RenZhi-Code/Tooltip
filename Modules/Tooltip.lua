@@ -835,9 +835,7 @@ function Tooltip.Initialize()
         ET.TooltipAnchoring:SetupAnchorHook()
     end
 
-    if ET.TooltipStyling and ET.TooltipStyling.SkinHealthBar then
-        ET.TooltipStyling:SkinHealthBar()
-    end
+    ET.TooltipStyling:SkinHealthBar()
 
     if GameTooltip then
         -- Re-hide health bar immediately if Blizzard re-shows it after our hook ran

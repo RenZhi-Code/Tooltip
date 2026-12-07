@@ -12,7 +12,7 @@ It runs on Retail, WoW Forever and the Classic versions (Classic Era, TBC, Wrath
 - Class icon, title, realm, guild and guild rank, what they're targeting, and their power or mana.
 - Each of Blizzard's usual lines can be shown or hidden: level and race, spec and class, faction, PvP, and the right-click hint.
 - For NPCs, the subtitle (such as Innkeeper), the level and type line, and their reputation faction.
-- Health bars on player and NPC tooltips can be shown or hidden, and the tooltip background can be extended to wrap around the bar.
+- Health bars on player and NPC tooltips can be shown or hidden, the tooltip background can be extended to wrap around the bar, and you can pick the bar texture, including any SharedMedia textures your other addons provide.
 
 ## Items
 
