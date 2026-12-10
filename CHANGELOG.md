@@ -1,5 +1,10 @@
 # Tooltip Changelog
 
+## v10.12.26
+
+- Battlegrounds and arenas now use the same tooltip handling as dungeons and raids, keeping styling separate from restricted player details.
+- Tooltips no longer guess another unit's details when the hovered unit is unavailable.
+
 ## v08.12.26.1
 
 - No changes in game. The CurseForge "What's New" now shows these notes instead of the commit log.

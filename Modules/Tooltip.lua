@@ -83,7 +83,7 @@ end
 Tooltip.hooksInstalled = Tooltip.hooksInstalled or false
 Tooltip.statusBarHooksInstalled = Tooltip.statusBarHooksInstalled or false
 
--- isInRestrictedInstance tracks dungeon/raid/scenario state so we never call
+-- isInRestrictedInstance tracks dungeon/raid/scenario/battleground/arena state so we never call
 -- tooltip:GetUnit() inside a TooltipDataProcessor callback (which would taint the chain).
 local isInRestrictedInstance = false
 
@@ -91,6 +91,8 @@ local instanceTypeLabels = {
     party    = "Dungeon",
     raid     = "Raid",
     scenario = "Scenario",
+    pvp      = "Battleground",
+    arena    = "Arena",
 }
 
 local function UpdateRestrictedState()
@@ -98,7 +100,7 @@ local function UpdateRestrictedState()
     local wasRestricted = isInRestrictedInstance
 
     isInRestrictedInstance = inInstance
-        and (instanceType == "party" or instanceType == "raid" or instanceType == "scenario")
+        and (instanceType == "party" or instanceType == "raid" or instanceType == "scenario" or instanceType == "pvp" or instanceType == "arena")
         or false
 
     if isInRestrictedInstance and not wasRestricted then
@@ -126,25 +128,20 @@ local function ApplyRestrictedInstanceCosmetics(tooltip)
     end)
 end
 
--- Returns the best available unit token without calling tooltip:GetUnit()
-local function GetRestrictedTooltipUnitToken()
-    if UnitExists("mouseover") then return "mouseover" end
-    if UnitExists("target")    then return "target"    end
-    if UnitExists("focus")     then return "focus"     end
-    return nil
+-- don't guess target/focus when the tooltip's own unit is restricted
+local function GetRestrictedTooltipUnitToken(tooltip)
+    local unit = SafeGetUnit(tooltip or GameTooltip)
+    if unit and UnitExists(unit) then return unit end
 end
 
--- Apply unit enhancements inside instances. Only ever called from C_Timer.After callbacks,
--- never from inside a TooltipDataProcessor callback, so GetUnit() is safe here.
+-- Deferral avoids changing the tooltip during its data callback; it does not
+-- grant access to secret values. Optional unit enhancements remain guarded.
 local function ApplyRestrictedInstanceUnitEnhancements(tooltip)
     if not tooltip then return end
     if not TooltipDB or not TooltipDB.enabled then return end
 
-    local unit = SafeGetUnit(tooltip)
-    if not unit or not UnitExists(unit) then
-        unit = GetRestrictedTooltipUnitToken()
-    end
-    if not unit or not UnitExists(unit) then return end
+    local unit = GetRestrictedTooltipUnitToken(tooltip)
+    if not unit then return end
 
     pcall(function()
         if Tooltip.InsertCustomInfo then Tooltip.InsertCustomInfo(tooltip, unit) end

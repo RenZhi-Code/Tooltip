@@ -12,7 +12,7 @@ ET = LibStub("AceAddon-3.0"):NewAddon(ET, runtimeName, "AceConsole-3.0", "AceEve
 
 ET.L = ET.L or {}
 ET.ADDON_NAME = runtimeName
-ET.VERSION = "08.12.26.1"
+ET.VERSION = "10.12.26"
 ET.COLORED_TITLE = "|cFFFFD100Tooltip|r"
 ET.CHAT_PREFIX = "|cFFFFD100Tooltip|r:"
 

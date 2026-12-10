@@ -24,7 +24,7 @@ end
 function ET.SafeGetUnit(tooltip)
     if not tooltip or not tooltip.GetUnit then return nil end
     local ok, _, unit = pcall(tooltip.GetUnit, tooltip)
-    if not ok or not unit or IsSecret(unit) then return nil end
+    if not ok or IsSecret(unit) or type(unit) ~= "string" or unit == "" then return nil end
     return unit
 end
 
