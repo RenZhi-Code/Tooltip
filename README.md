@@ -37,7 +37,7 @@ It runs on Retail, WoW Forever and the Classic versions (Classic Era, TBC, Wrath
 - A flat border of any width, or Blizzard's rounded one, in any colour.
 - Borders coloured by class on players, or by quality on items.
 - Text coloured by reaction, and your own class colours if you prefer them to Blizzard's.
-- Choice of font, with separate sizes for the name, headings, info lines and descriptions.
+- Choice of font, including any SharedMedia fonts your other addons provide, with separate sizes for the name, headings, info lines and descriptions.
 - Overall scale and maximum width.
 - Tooltips can be hidden in combat, and you can choose whether they vanish the moment your mouse leaves or linger for a short delay.
 

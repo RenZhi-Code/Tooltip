@@ -20,6 +20,11 @@ function ET.UsableString(v)
     return type(v) == "string" and v ~= "" and not IsSecret(v)
 end
 
+-- only there if another addon loaded it
+function ET.LSM()
+    return LibStub("LibSharedMedia-3.0", true)
+end
+
 -- The unit token a tooltip is showing, or nil
 function ET.SafeGetUnit(tooltip)
     if not tooltip or not tooltip.GetUnit then return nil end

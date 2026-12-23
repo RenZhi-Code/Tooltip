@@ -335,14 +335,19 @@ function Layout:Dropdown(label, options, getFn, setFn, disabledFn, tip)
     menu:SetBackdrop(DROP_BACKDROP)
     menu:SetBackdropColor(0.1, 0.1, 0.1, 0.95)
     menu:SetBackdropBorderColor(0.5, 0.5, 0.5, 1)
-    menu:SetSize(W, math.min(#options * ITEM_H + 8, 200))
+    local listH = #options * ITEM_H
+    local scrolls = listH + 8 > 200
+    local rowW = scrolls and W - 28 or W - 8
+    menu:SetSize(W, scrolls and 200 or listH + 8)
     menu:Hide()
 
     local sf = CreateFrame("ScrollFrame", nil, menu, "UIPanelScrollFrameTemplate")
     sf:SetPoint("TOPLEFT", 4, -4)
-    sf:SetPoint("BOTTOMRIGHT", -24, 4)
+    sf:SetPoint("BOTTOMRIGHT", scrolls and -24 or -4, 4)
+    -- an empty scroll bar makes it look like there's more below
+    if not scrolls then sf.ScrollBar:Hide() end
     local list = CreateFrame("Frame", nil, sf)
-    list:SetSize(W - 28, #options * ITEM_H)
+    list:SetSize(rowW, listH)
     sf:SetScrollChild(list)
 
     local closer = CreateFrame("Frame", nil, UIParent)
@@ -357,7 +362,7 @@ function Layout:Dropdown(label, options, getFn, setFn, disabledFn, tip)
     local ticks = {}
     for i, o in ipairs(options) do
         local it = CreateFrame("Button", nil, list)
-        it:SetSize(W - 28, ITEM_H)
+        it:SetSize(rowW, ITEM_H)
         it:SetPoint("TOPLEFT", 0, -(i - 1) * ITEM_H)
         local hl = it:CreateTexture(nil, "HIGHLIGHT")
         hl:SetAllPoints()
@@ -891,16 +896,7 @@ end
 
 Pages.fonts = function(layout)
     layout:Header("Fonts")
-    layout:Dropdown("Font Family",
-        {
-            { value = FONT_BASE.."BarlowCondensed-Bold.otf", text = "Barlow Condensed Bold (Default)" },
-            { value = FONT_BASE.."Montserrat-Regular.ttf",   text = "Montserrat"                      },
-            { value = FONT_BASE.."OpenSans-Regular.ttf",     text = "Open Sans"                       },
-            { value = FONT_BASE.."Roboto-Regular.ttf",       text = "Roboto"                          },
-            { value = "Fonts\\FRIZQT__.TTF",                 text = "Friz Quadrata (WoW Default)"     },
-            { value = "Fonts\\ARIALN.TTF",                   text = "Arial Narrow"                    },
-            { value = "Fonts\\MORPHEUS.TTF",                 text = "Morpheus"                        },
-        },
+    layout:Dropdown("Font Family", ET.FontManager:FontOptions(),
         function() return TooltipDB and TooltipDB.fontFamily or (FONT_BASE.."BarlowCondensed-Bold.otf") end,
         function(v)
             if TooltipDB then
@@ -909,7 +905,7 @@ Pages.fonts = function(layout)
             end
         end,
         function() return not enabled() end,
-        "Font used for all tooltip text. Takes effect on the next tooltip you hover.")
+        "Font used for all tooltip text. SharedMedia fonts from your other addons are listed too. Takes effect on the next tooltip you hover.")
     layout:Slider("Title Size", 8, 20, 1,
         function() return TooltipDB and TooltipDB.titleFontSize or 14 end,
         function(v) if TooltipDB then TooltipDB.titleFontSize=v; if ET.FontManager then ET.FontManager.fontsInitialized=false end end end,

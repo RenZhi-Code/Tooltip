@@ -1,5 +1,10 @@
 # Tooltip Changelog
 
+## v23.12.26
+
+- New: SharedMedia fonts from your other addons are now listed under Font Family.
+- Dropdowns in the settings no longer show a scroll bar when the whole list already fits, which made the font list look like it was stuck.
+
 ## v10.12.26
 
 - Battlegrounds and arenas now use the same tooltip handling as dungeons and raids, keeping styling separate from restricted player details.

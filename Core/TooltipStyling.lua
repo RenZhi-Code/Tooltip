@@ -234,7 +234,7 @@ local BAR_TEXTURES = {
     { value = "Raid",     text = "Raid Frame", tex = "Interface\\RaidFrame\\Raid-Bar-Hp-Fill" },
 }
 
-local function LSM() return LibStub and LibStub("LibSharedMedia-3.0", true) end
+local LSM = ET.LSM
 
 local function BarTexturePath(name)
     for i = 1, #BAR_TEXTURES do

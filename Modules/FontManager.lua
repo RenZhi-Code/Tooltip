@@ -7,12 +7,67 @@ FontManager.fontObjects        = {}
 FontManager.fontsInitialized   = false
 FontManager.lastFontConfig     = {}
 
+local MEDIA = "Interface\\AddOns\\Tooltip\\Media\\fonts\\"
+local DEFAULT_FONT = MEDIA .. "BarlowCondensed-Bold.otf"
+local FRIZ_CYR = "Fonts\\FRIZQT___CYR.TTF"
+
+-- SharedMedia fonts are saved by name and get added to these
+local FONTS = {
+    { value = DEFAULT_FONT,                      text = "Barlow Condensed Bold (Default)" },
+    { value = MEDIA .. "Montserrat-Regular.ttf", text = "Montserrat" },
+    { value = MEDIA .. "OpenSans-Regular.ttf",   text = "Open Sans" },
+    { value = MEDIA .. "Roboto-Regular.ttf",     text = "Roboto" },
+    { value = "Fonts\\FRIZQT__.TTF",             text = "Friz Quadrata (WoW Default)" },
+    { value = "Fonts\\ARIALN.TTF",               text = "Arial Narrow" },
+    { value = "Fonts\\MORPHEUS.TTF",             text = "Morpheus" },
+}
+
+function FontManager:FontOptions()
+    local opts, seen = {}, {}
+    for i, f in ipairs(FONTS) do
+        opts[i] = f
+        seen[f.value:lower()] = true
+        seen[f.text] = true
+    end
+    local lsm = ET.LSM()
+    if lsm then
+        -- not Fetch, that returns the same font for every name if a global one is set
+        local paths = lsm:HashTable("font")
+        for _, name in ipairs(lsm:List("font")) do
+            local path = paths[name]:lower()
+            if not seen[path] and not seen[name] then
+                seen[path] = true
+                opts[#opts + 1] = { value = name, text = name }
+            end
+        end
+    end
+    return opts
+end
+
+local function CurrentFont()
+    local font = TooltipDB.fontFamily
+    if not font then return "Fonts\\FRIZQT__.TTF" end
+    if font:find("\\", 1, true) then return font end
+    -- the addon it came from can be gone, or not loaded yet
+    local lsm = ET.LSM()
+    return lsm and lsm:HashTable("font")[font] or DEFAULT_FONT
+end
+
 -- these have no cyrillic letters, so russian text needs another file
 local CYRILLIC = {
-    ["Fonts\\FRIZQT__.TTF"] = "Fonts\\FRIZQT___CYR.TTF",
+    ["Fonts\\FRIZQT__.TTF"] = FRIZ_CYR,
     ["Fonts\\MORPHEUS.TTF"] = "Fonts\\MORPHEUS_CYR.TTF",
-    ["Interface\\AddOns\\Tooltip\\Media\\fonts\\BarlowCondensed-Bold.otf"] = "Fonts\\FRIZQT___CYR.TTF",
+    [DEFAULT_FONT] = FRIZ_CYR,
 }
+
+local function CyrillicFile(file)
+    if CYRILLIC[file] then return CYRILLIC[file] end
+    -- sharedmedia only checks for cyrillic on russian clients, so don't trust other addons' fonts
+    if GetLocale() ~= "ruRU" and not file:lower():find("^fonts") and not file:find(MEDIA, 1, true) then
+        return FRIZ_CYR
+    end
+    return file
+end
 
 local families, numFamilies = {}, 0
 
@@ -23,7 +78,7 @@ local function GetFamily(file, size)
         numFamilies = numFamilies + 1
         families[key] = CreateFontFamily("Tooltip_Font" .. numFamilies, {
             { alphabet = "roman",              file = file,                     height = size, flags = "" },
-            { alphabet = "russian",            file = CYRILLIC[file] or file,   height = size, flags = "" },
+            { alphabet = "russian",            file = CyrillicFile(file),       height = size, flags = "" },
             { alphabet = "korean",             file = "Fonts\\2002.TTF",        height = size, flags = "" },
             { alphabet = "simplifiedchinese",  file = "Fonts\\ARKai_T.TTF",     height = size, flags = "" },
             { alphabet = "traditionalchinese", file = "Fonts\\bLEI00D.TTF",     height = size, flags = "" },
@@ -47,7 +102,7 @@ function FontManager:EnsureFontsCreated()
     if not TooltipDB then return end
 
     local currentConfig = {
-        family    = TooltipDB.fontFamily          or "Fonts\\FRIZQT__.TTF",
+        family    = CurrentFont(),
         titleSize = TooltipDB.titleFontSize       or 14,
         infoSize  = TooltipDB.infoFontSize        or 12,
         headerSize= TooltipDB.headerFontSize      or 13,
@@ -93,7 +148,7 @@ function FontManager:ApplyTemplateFonts()
     end
 
     if TooltipDB.enabled then
-        local family = TooltipDB.fontFamily or "Fonts\\FRIZQT__.TTF"
+        local family = CurrentFont()
         local sizes = {
             GameTooltipHeaderText = TooltipDB.titleFontSize       or 14,
             GameTooltipText       = TooltipDB.infoFontSize        or 12,
